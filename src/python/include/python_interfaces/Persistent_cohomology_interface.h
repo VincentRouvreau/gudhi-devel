@@ -22,6 +22,7 @@
 
 #include <gudhi/Persistent_cohomology.h>
 #include <gudhi/Simplex_tree.h>  // for Extended_simplex_type
+#include <python_interfaces/persistence_helpers.h>
 
 namespace Gudhi {
 
@@ -61,9 +62,9 @@ class Persistent_cohomology_interface
     Base::compute_persistent_cohomology(min_persistence);
   }
 
-  std::vector<std::pair<int, std::pair<double, double>>> get_persistence()
+  std::vector<Persistent_interval> get_persistence()
   {
-    std::vector<std::pair<int, std::pair<double, double>>> persistence;
+    std::vector<Persistent_interval> persistence;
     auto const& persistent_pairs = Base::get_persistent_pairs();
     persistence.reserve(persistent_pairs.size());
     for (auto pair : persistent_pairs) {

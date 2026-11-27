@@ -27,11 +27,13 @@
 #include <python_interfaces/Persistent_cohomology_interface.h>
 #include <python_interfaces/Simplex_tree_interface.h>
 #include <python_interfaces/numpy_utils.h>
+#include <python_interfaces/Persistence_matrix_interface.h>
 
 namespace nb = nanobind;
 
 using gsti = Gudhi::Simplex_tree_interface;
 using gpers = Gudhi::Persistent_cohomology_interface<gsti>;
+using gmat = Gudhi::persistence_matrix::Persistence_matrix_interface<gsti>;
 
 gsti deserialize_from_python(const nb::ndarray<const char, nb::ndim<1>, nb::numpy> &state)
 {
@@ -429,4 +431,10 @@ unpickle a SimplexTree.
       .def("_lower_star_generators", &gpers::lower_star_generators)
       .def("_flag_generators", &gpers::flag_generators)
       .def("_compute_extended_persistence_subdiagrams", &gpers::compute_extended_persistence_subdiagrams);
+
+  nb::class_<gmat>(m, "_Simplex_tree_persistence_matrix")
+      .def(nb::init<gsti &>(), nb::call_guard<nb::gil_scoped_release>())
+      .def("_compute_persistence", &gmat::compute_persistence, nb::call_guard<nb::gil_scoped_release>())
+      .def("_get_persistence", &gmat::get_persistence)
+      .def("_representative_cycles", &gmat::representative_cycles);
 }

@@ -201,7 +201,8 @@ class SimplexTree(t._Simplex_tree_python_interface):
         return self._pers._compute_extended_persistence_subdiagrams(min_persistence)
 
     def persistence(
-        self, homology_coeff_field=11, min_persistence=0, persistence_dim_max=False
+        self, homology_coeff_field=11, min_persistence=0, persistence_dim_max=False,
+        cycles = False
     ) -> list[tuple[int, tuple[float, float]]]:
         """This function computes and returns the persistence of the simplicial complex.
 
@@ -220,11 +221,12 @@ class SimplexTree(t._Simplex_tree_python_interface):
         :returns: The persistence of the simplicial complex.
         :rtype:  list of pairs(dimension, pair(birth, death))
         """
-        self.compute_persistence(homology_coeff_field, min_persistence, persistence_dim_max)
+        self.compute_persistence(homology_coeff_field, min_persistence, persistence_dim_max, cycles)
         return self._pers._get_persistence()
 
     def compute_persistence(
-        self, homology_coeff_field=11, min_persistence=0, persistence_dim_max=False
+        self, homology_coeff_field=11, min_persistence=0, persistence_dim_max=False,
+        cycles=False
     ) -> SimplexTree:
         """This function computes the persistence of the simplicial complex, so it can be accessed through
         :func:`persistent_betti_numbers`, :func:`persistence_pairs`, etc. This function is equivalent to :func:`persistence`
@@ -244,9 +246,13 @@ class SimplexTree(t._Simplex_tree_python_interface):
         :type persistence_dim_max: bool
         :returns: Nothing.
         """
-        # bool(persistence_dim_max) because of numpy bool_ is not recognized as the right type
-        self._pers = t._Simplex_tree_persistence_interface(self, bool(persistence_dim_max))
-        self._pers._compute_persistence(homology_coeff_field, min_persistence)
+        if cycles == False:
+          # bool(persistence_dim_max) because of numpy bool_ is not recognized as the right type
+          self._pers = t._Simplex_tree_persistence_interface(self, bool(persistence_dim_max))
+          self._pers._compute_persistence(homology_coeff_field, min_persistence)
+        else:
+          self._pers = t._Simplex_tree_persistence_matrix(self)
+          self._pers._compute_persistence()
         return self
 
     def betti_numbers(self) -> list[int]:
@@ -443,3 +449,12 @@ class SimplexTree(t._Simplex_tree_python_interface):
             DeprecationWarning,
         )
         super().expansion_with_blockers(max_dim, blocker_func)
+
+    def representative_cycles(self) -> SimplexTree:
+        """This function computes representative_cycles
+        
+        :returns: Nothing.
+        """
+        self._cycles = t._Simplex_tree_persistence_matrix(self)
+        self._cycles._representative_cycles()
+        return self
