@@ -48,12 +48,26 @@ class Persistence_matrix_interface
  private:
   using Base = Gudhi::persistence_matrix::Matrix<RU_rep_cycles_options>;
   using Simplex_key = typename FilteredComplex::Simplex_key;
+  using Simplex_handle = typename FilteredComplex::Simplex_handle;
+  using Filtration_value = typename FilteredComplex::Filtration_value;
 
+  Filtration_value get_filtration_from_key(Simplex_key key) const {
+    Filtration_value filt = std::numeric_limits<Filtration_value>::infinity();
+    if (key != Base::Bar::inf) {
+      Simplex_handle sh = stptr_->simplex(key);
+      if (sh != stptr_->null_simplex()) {
+        filt = stptr_->filtration(sh);
+      }
+    }
+    return filt;
+  }
  public:
   Persistence_matrix_interface(FilteredComplex& stptr)
       : Base(stptr.num_simplices()), stptr_(&stptr) { }
       
-  void compute_persistence() {
+  void compute_persistence(Filtration_value min_persistence) {
+    // store min_persistence
+    min_persistence_ = min_persistence;
     //filling the matrices with the boundary matrix computed from the simplex tree
     Simplex_key id = 0;
     for (auto sh : stptr_->filtration_simplex_range()) {
@@ -79,8 +93,10 @@ class Persistence_matrix_interface
     auto const& persistent_pairs = Base::get_current_barcode();
     persistence.reserve(persistent_pairs.size());
     for (auto pair : persistent_pairs) {
-      if (pair.birth != Base::Bar::inf)
-        persistence.emplace_back(pair.dim,std::make_pair(pair.birth, pair.death));
+      Filtration_value birth = get_filtration_from_key(pair.birth);
+      Filtration_value death = get_filtration_from_key(pair.death);
+      if (death - birth > min_persistence_)
+        persistence.emplace_back(pair.dim,std::make_pair(birth, death));
     }
     // Custom sort and output persistence
     cmp_intervals_by_dim_then_length cmp;
@@ -115,6 +131,7 @@ class Persistence_matrix_interface
  private:
   // A copy
   FilteredComplex* stptr_;
+  Filtration_value min_persistence_;
 };
 
 }  // namespace persistence_matrix

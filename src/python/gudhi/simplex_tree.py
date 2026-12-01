@@ -252,7 +252,7 @@ class SimplexTree(t._Simplex_tree_python_interface):
           self._pers._compute_persistence(homology_coeff_field, min_persistence)
         else:
           self._pers = t._Simplex_tree_persistence_matrix(self)
-          self._pers._compute_persistence()
+          self._pers._compute_persistence(min_persistence)
         return self
 
     def betti_numbers(self) -> list[int]:
