@@ -450,11 +450,11 @@ class SimplexTree(t._Simplex_tree_python_interface):
         )
         super().expansion_with_blockers(max_dim, blocker_func)
 
-    def representative_cycles(self) -> SimplexTree:
+    def get_representative_cycle(self, bar_id: int):
         """This function computes representative_cycles
         
         :returns: Nothing.
         """
-        self._cycles = t._Simplex_tree_persistence_matrix(self)
-        self._cycles._representative_cycles()
-        return self
+        if self._pers == None:
+            raise RuntimeError("compute_persistence() must be called before betti_numbers()")
+        return self._pers._get_representative_cycle(bar_id)

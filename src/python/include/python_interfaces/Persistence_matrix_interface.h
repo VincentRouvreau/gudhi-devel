@@ -12,11 +12,12 @@
 #define INCLUDE_PERSISTENCE_MATRIX_INTERFACE_H_
 
 #include <vector>
+#include <tuple>
 #include <algorithm>  // for sort
 
 #include <gudhi/Matrix.h>
 #include <gudhi/persistence_matrix_options.h>
-#include <python_interfaces/persistence_helpers.h>
+//#include <python_interfaces/persistence_helpers.h>
 
 using Gudhi::persistence_matrix::Default_options;
 using Gudhi::persistence_matrix::Column_types;
@@ -36,6 +37,7 @@ struct Chain_rep_cycles_options : Default_options<Column_types::INTRUSIVE_LIST, 
 
 using RU_matrix = Gudhi::persistence_matrix::Matrix<RU_rep_cycles_options>;
 using Chain_matrix = Gudhi::persistence_matrix::Matrix<Chain_rep_cycles_options>;
+using Persistence_interval_id = std::tuple<int, std::pair<double, double>, int>;
 
 namespace Gudhi {
 
@@ -87,27 +89,30 @@ class Persistence_matrix_interface
     }
   }
   
-  std::vector<Persistent_interval> get_persistence()
+  std::vector<Persistence_interval_id> get_persistence()
   {
-    std::vector<Persistent_interval> persistence;
+    std::vector<Persistence_interval_id> persistence;
     auto const& persistent_pairs = Base::get_current_barcode();
+    int bar_id = 0;
     persistence.reserve(persistent_pairs.size());
     for (auto pair : persistent_pairs) {
       Filtration_value birth = get_filtration_from_key(pair.birth);
       Filtration_value death = get_filtration_from_key(pair.death);
       if (death - birth > min_persistence_)
-        persistence.emplace_back(pair.dim,std::make_pair(birth, death));
+        persistence.emplace_back(std::make_tuple(pair.dim,std::make_pair(birth, death), bar_id));
+      bar_id++;
     }
     // Custom sort and output persistence
-    cmp_intervals_by_dim_then_length cmp;
-    std::sort(std::begin(persistence), std::end(persistence), cmp);
+    /*cmp_intervals_by_dim_then_length cmp;
+    std::sort(std::begin(persistence), std::end(persistence), cmp);*/
     return persistence;
   }
 
   
-  void representative_cycles() {
-    this->update_all_representative_cycles();
-    auto rc = this->get_all_representative_cycles();
+  void get_representative_cycle(int bar_id) {
+    auto const& persistent_pairs = Base::get_current_barcode();
+    update_representative_cycle(persistent_pairs[bar_id]);
+    auto rc = get_all_representative_cycles();
     for (auto cycle : rc) {
       // cycle[0] gives the row index of a simplex in the cycle
       // because the simplices where indexed from 0 continuously, the simplex represented by the row index cycle[0] is
