@@ -436,5 +436,5 @@ unpickle a SimplexTree.
       .def(nb::init<gsti &>(), nb::call_guard<nb::gil_scoped_release>())
       .def("_compute_persistence", &gmat::compute_persistence, nb::call_guard<nb::gil_scoped_release>())
       .def("_get_persistence", &gmat::get_persistence)
-      .def("_get_representative_cycle", &gmat::get_representative_cycle);
+      .def("_get_representative_cycle", &gmat::representative_cycle);
 }

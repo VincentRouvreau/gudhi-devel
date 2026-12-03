@@ -109,27 +109,17 @@ class Persistence_matrix_interface
   }
 
   
-  void get_representative_cycle(int bar_id) {
+  void representative_cycle(int bar_id) {
     auto const& persistent_pairs = Base::get_current_barcode();
-    update_representative_cycle(persistent_pairs[bar_id]);
-    auto rc = get_all_representative_cycles();
-    for (auto cycle : rc) {
-      // cycle[0] gives the row index of a simplex in the cycle
-      // because the simplices where indexed from 0 continuously, the simplex represented by the row index cycle[0] is
-      // the same simplex represented by the column at position cycle[0] in RU
-      // that is why `this->get_column_dimension(cycle[0])` gives us the dimension of the simplex for RU_matrix
-      //
-      // for the chain matrix, the row index will always represent a simplex ID. So,
-      // `this->get_column_dimension(this->get_column_with_pivot(cycle[0]))` will always work to get the dimension
-      // of the simplex. But in this particular case, because of the simplex indexation and the fact that no swap
-      // occurred, this->get_column_with_pivot(cycle[0]) == cycle[0] and so `this->get_column_dimension(cycle[0])` also works.
+    auto bar = persistent_pairs[bar_id];
+    update_representative_cycle(bar);
+    auto cycle = get_representative_cycle(bar);
       std::cout << this->get_column_dimension(cycle[0]);
       std::cout << "-cycle: ";
       for (auto index : cycle) {
         std::cout << index << ", ";
       }
       std::cout << "\n";
-    }
 
   }
 
