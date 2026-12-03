@@ -52,6 +52,7 @@ class Persistence_matrix_interface
   using Simplex_key = typename FilteredComplex::Simplex_key;
   using Simplex_handle = typename FilteredComplex::Simplex_handle;
   using Filtration_value = typename FilteredComplex::Filtration_value;
+  using Vertex_handle = typename FilteredComplex::Vertex_handle;
 
   Filtration_value get_filtration_from_key(Simplex_key key) const {
     Filtration_value filt = std::numeric_limits<Filtration_value>::infinity();
@@ -109,18 +110,20 @@ class Persistence_matrix_interface
   }
 
   
-  void representative_cycle(int bar_id) {
+  std::vector<std::vector<Vertex_handle>> representative_cycle(int bar_id) {
     auto const& persistent_pairs = Base::get_current_barcode();
     auto bar = persistent_pairs[bar_id];
     update_representative_cycle(bar);
-    auto cycle = get_representative_cycle(bar);
-      std::cout << this->get_column_dimension(cycle[0]);
-      std::cout << "-cycle: ";
-      for (auto index : cycle) {
-        std::cout << index << ", ";
+    auto representative_cycle = get_representative_cycle(bar);
+    std::vector<std::vector<Vertex_handle>> cycle;
+    cycle.reserve(representative_cycle.size());
+    for (auto simplex_key : representative_cycle) {
+      Simplex_handle sh = stptr_->simplex(simplex_key);
+      if (sh != stptr_->null_simplex()) {
+        cycle.emplace_back(stptr_->simplex_vertex_range(sh).begin(), stptr_->simplex_vertex_range(sh).end());
       }
-      std::cout << "\n";
-
+    }
+    return cycle;
   }
 
  private:
