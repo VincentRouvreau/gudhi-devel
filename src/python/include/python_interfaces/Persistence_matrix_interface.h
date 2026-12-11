@@ -12,12 +12,17 @@
 #define INCLUDE_PERSISTENCE_MATRIX_INTERFACE_H_
 
 #include <vector>
-#include <tuple>
-#include <algorithm>  // for sort
+#include <utility>  // for std::pair
+#include <algorithm>  // for std::sort
+#include <cstdlib>
+#include <stdexcept>
+#ifdef DEBUG_TRACES
+#include <iostream>
+#endif
 
 #include <gudhi/Matrix.h>
 #include <gudhi/persistence_matrix_options.h>
-//#include <python_interfaces/persistence_helpers.h>
+#include <python_interfaces/persistence_helpers.h>
 
 using Gudhi::persistence_matrix::Default_options;
 using Gudhi::persistence_matrix::Column_types;
@@ -37,7 +42,6 @@ struct Chain_rep_cycles_options : Default_options<Column_types::INTRUSIVE_LIST, 
 
 using RU_matrix = Gudhi::persistence_matrix::Matrix<RU_rep_cycles_options>;
 using Chain_matrix = Gudhi::persistence_matrix::Matrix<Chain_rep_cycles_options>;
-using Persistence_interval_id = std::tuple<int, std::pair<double, double>, int>;
 
 namespace Gudhi {
 
@@ -90,29 +94,37 @@ class Persistence_matrix_interface
     }
   }
   
-  std::vector<Persistence_interval_id> get_persistence()
+  std::vector<Persistent_interval> get_persistence()
   {
-    std::vector<Persistence_interval_id> persistence;
+    std::vector<Persistent_interval> persistence;
     auto const& persistent_pairs = Base::get_current_barcode();
-    int bar_id = 0;
+    int barcode_index = 0;
     persistence.reserve(persistent_pairs.size());
     for (auto pair : persistent_pairs) {
+#ifdef DEBUG_TRACES
+      std::clog << "barcode_index = " << barcode_index << " - birth " << pair.birth << " - death " << pair.death <<
+        "\n";
+#endif
       Filtration_value birth = get_filtration_from_key(pair.birth);
       Filtration_value death = get_filtration_from_key(pair.death);
-      if (death - birth > min_persistence_)
-        persistence.emplace_back(std::make_tuple(pair.dim,std::make_pair(birth, death), bar_id));
-      bar_id++;
+      if (death - birth > min_persistence_) {
+        persistence.emplace_back(pair.dim,std::make_pair(birth, death));
+        id_to_barcode_index_.push_back(barcode_index);
+      }
+      barcode_index++;
     }
-    // Custom sort and output persistence
-    /*cmp_intervals_by_dim_then_length cmp;
-    std::sort(std::begin(persistence), std::end(persistence), cmp);*/
     return persistence;
   }
 
   
-  std::vector<std::vector<Vertex_handle>> representative_cycle(int bar_id) {
+  std::vector<std::vector<Vertex_handle>> representative_cycle(std::size_t persistence_index) {
     auto const& persistent_pairs = Base::get_current_barcode();
-    auto bar = persistent_pairs[bar_id];
+    // Explicit use of .at() for an exception to be thrown in case index out of range
+    auto bar = persistent_pairs[id_to_barcode_index_.at(persistence_index)];
+#ifdef DEBUG_TRACES
+    std::clog << "persistence_index " << persistence_index << " - barcode_index " <<
+      id_to_barcode_index_[persistence_index] << " - birth " << bar.birth << " - death " << bar.death << "\n";
+#endif
     update_representative_cycle(bar);
     auto representative_cycle = get_representative_cycle(bar);
     std::vector<std::vector<Vertex_handle>> cycle;
@@ -130,6 +142,7 @@ class Persistence_matrix_interface
   // A copy
   FilteredComplex* stptr_;
   Filtration_value min_persistence_;
+  std::vector<int> id_to_barcode_index_;
 };
 
 }  // namespace persistence_matrix
